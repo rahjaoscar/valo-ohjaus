@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0d10">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Valo-ohjaus</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0b0d10;--kortti:#15181d;--kortti2:#1c2027;--reuna:#262b33;--ink:#eef1f4;--himmea:#8b939e;--lukittu:#4a5059;
+--vihrea:#22e05a;--sininen:#4c8cff;--punainen:#ff4030;--oranssi:#ffa000;--valk:#fff3c0;--ok:#10f020;--virhe:#ff3030;color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:15px/1.4 Montserrat,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:calc(env(safe-area-inset-top) + 12px) 14px calc(env(safe-area-inset-bottom) + 24px);max-width:560px;margin:auto;user-select:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+button:focus-visible{outline:2px solid var(--sininen);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+h1{font-size:20px;font-weight:700;letter-spacing:.06em;margin:0;flex:1}
+.tila{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--himmea)}
+.piste{width:11px;height:11px;border-radius:50%;background:var(--virhe);box-shadow:0 0 8px var(--virhe)}
+.piste.ok{background:var(--ok);box-shadow:0 0 8px var(--ok)}
+.piste.odota{background:var(--oranssi);box-shadow:0 0 8px var(--oranssi);animation:syke 1s infinite}
+@keyframes syke{50%{opacity:.3}}
+#yhdista{padding:10px 16px;border-radius:12px;background:var(--sininen);color:#fff;font-weight:600;min-height:44px}
+#yhdista.pois{background:var(--kortti2);color:var(--himmea)}
+.ilmoitus{background:#2a1a12;border:1px solid #5a3218;color:#ffc9a6;border-radius:12px;padding:10px 12px;font-size:13px;margin-bottom:12px}
+.ilmoitus[hidden]{display:none}
+.ilmoitus button{text-decoration:underline;color:#fff;padding:0}
+</style>
+<header>
+  <h1>VALO-OHJAUS</h1>
+  <div class="tila"><span class="piste" id="piste"></span><span id="tilateksti">Ei yhteyttä</span></div>
+</header>
+<div class="ilmoitus" id="ilmoitus" hidden></div>
+<button id="yhdista" style="width:100%;margin-bottom:14px">Yhdistä laitteeseen</button>
+
+<style>
+.ruudukko{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.osio{margin:20px 0 8px;display:flex;justify-content:space-between;align-items:baseline;font-size:12px;font-weight:600;letter-spacing:.12em;color:var(--himmea)}
+.osio small{letter-spacing:0;font-weight:500}
+.laatta{--v:var(--ink);position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 8px 12px;border-radius:18px;background:var(--kortti);border:1px solid var(--reuna);min-height:132px;transition:border-color .2s,background .2s}
+.laatta .ik{width:86px;height:61px;background:var(--lukittu);-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat;transition:background .2s,filter .2s;background-color:#b8bec6}
+.laatta .nimi{font-weight:600;font-size:13px;letter-spacing:.08em}
+.laatta .arvo{font-size:12px;font-weight:600;letter-spacing:.12em;color:var(--himmea)}
+.laatta.on{border-color:color-mix(in srgb,var(--v) 55%,transparent);background:color-mix(in srgb,var(--v) 9%,var(--kortti))}
+.laatta.on .ik{background-color:var(--v);filter:drop-shadow(0 0 6px var(--v)) drop-shadow(0 0 14px color-mix(in srgb,var(--v) 50%,transparent))}
+.laatta.on .arvo{color:var(--v)}
+.laatta.odottaa{animation:syke .8s infinite}
+.laatta:disabled{opacity:.45;cursor:not-allowed}
+.laatta:disabled .ik{background-color:var(--lukittu)}
+.laatta:active:not(:disabled){transform:scale(.97)}
+.auto{flex-direction:row;justify-content:flex-start;gap:16px;padding:14px 18px;min-height:0;width:100%}
+.auto .ik{width:70px;height:50px}
+.auto .teksti{display:flex;flex-direction:column;align-items:flex-start;gap:2px}
+.auto .nimi{font-size:16px}
+.auto .kuvaus{font-size:12px;color:var(--himmea);text-align:left}
+</style>
+<div class="osio">TILA</div>
+<button class="laatta auto i-automatic" id="automatic" style="--v:var(--vihrea)">
+  <span class="ik"></span>
+  <span class="teksti"><span class="nimi">AUTOMATIC</span><span class="arvo">–</span><span class="kuvaus">ON: valot seuraavat tuloja. OFF: käsiajo käytössä.</span></span>
+</button>
+
+<div class="osio">TULOT <small>simuloidut IN1–IN4</small></div>
+<div class="ruudukko" id="tulot"></div>
+
+<div class="osio">KÄSIAJO <small id="kasiohje">Automatic OFF</small></div>
+<div class="ruudukko" id="kasi"></div>
+
+<style>
+.lahdot{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.lahto{text-align:center;padding:8px 0;border-radius:10px;background:var(--kortti);border:1px solid var(--reuna);font-size:12px;font-weight:600;color:var(--himmea)}
+.lahto.on{color:#111;background:var(--oranssi);border-color:var(--oranssi);box-shadow:0 0 10px color-mix(in srgb,var(--oranssi) 60%,transparent)}
+</style>
+<div class="osio">LÄHDÖT <small>käytössä olevat</small></div>
+<div class="lahdot" id="lahdot"></div>
+
+<style>
+.asetus{background:var(--kortti);border:1px solid var(--reuna);border-radius:16px;padding:12px;margin-bottom:10px}
+.asetus .otsikko{font-size:12px;font-weight:600;letter-spacing:.1em;color:var(--himmea);margin-bottom:8px}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px}
+.seg button{min-height:44px;border-radius:10px;background:var(--kortti2);font-weight:600;font-size:13px;color:var(--himmea);border:1px solid transparent}
+.seg button.valittu{color:var(--ink);border-color:var(--sininen);background:color-mix(in srgb,var(--sininen) 18%,var(--kortti2))}
+.seg button.odottaa{border-color:var(--oranssi)}
+.seg button:disabled{opacity:.4}
+footer{margin-top:22px;font-size:12px;color:var(--himmea);line-height:1.6}
+footer button{color:var(--sininen);padding:0;text-decoration:underline}
+</style>
+<div class="osio">SETUP</div>
+<div id="asetukset"></div>
+
+<footer>
+  Valot pysyvät ennallaan, vaikka yhteys katkeaa. Sivu yhdistää uudelleen itse.<br>
+  Ensimmäisellä kerralla puhelin kysyy PIN-koodin (oletus 123456, vaihda slaven koodista).<br>
+  <button id="demo">Kokeile ilman laitetta</button>
+</footer>
+
+<style>
+.i-automatic{--m:url(data:image/png;base64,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)}
+.i-ajovalot{--m:url(data:image/png;base64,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)}
+.i-pitkat{--m:url(data:image/png;base64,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)}
+.i-peruutus{--m:url(data:image/png;base64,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)}
+.i-hata{--m:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAKoAAAB4CAYAAABigGmmAAALiklEQVR4Xu2dQchtVRXHl+KgQQMHBQ4aOFAoMjIINFAwKHhCgoGSQoKDAgUFBQUlIkXDpCChwEAHQoEFQUKCgYKBgoqChoKCDRw4EGrgoIED4cbvvnvwvuNe+5y1zj7nnrP3+sHjDd6759zvfuuufdba///a5+12OwmCtXP+2t9gEEAEannOiMhN5S/bNhe0/eMX5yci8sThql8XkZ8Xv0OjnBfPqMW4WETeFZEvHK74qYhcLSKvFrtDw8TSX47Hj4IUWK3IrrFqFSACtQw3iOyfTftcJiJ3lLlF28TSP50vHpb8ryiX+p+IfE1EPpx+q3aJjDqdh0TUIAUC+dfTb9M2kVGnwdL+5sjn0GtF5B/TbtcuEajTeEVErhx5iX+LyDdE5JOR/z84IpZ+P/RMxwYpXCIi9/lv1zaRUX186VBA8bcFsilZlewaGIiM6uMREXOQApsBv/Pdsm0io9q5SkResr/sHG4WkT9PvEZTRKDaYJeJKp9qfwr0VOmt0mMNRhBLv427CgQpsDlA/zUYSWTU8RBciE5o4JcA0cq3ROSdEherncio4/ltwSCFTrQSjCACdRwIThCelIY+LP3YYIBY+oehpcSSj950Dv57KKz4O1CIjDrMz2YMUmDTgL5skCEyap6vHtpRnWp/Tr4TbgCdyKh52EVaIkgh3AARqC5wkn7P9Uof4QaIpd/MhYcC6iLzK89qTj92WqbDDaAQS38ado08QfqkyF4gzV6+xyodbgCFKKY+z7dF9oJoq3v0g0ObqRNG83rEKxbNake4AXpEoJ5L6eCyWFWOCTdAj1j6z8Wq2u/4q+KHYh//947n3HADREZVofH+vsi+kLIwVAAN2ak1wg1wRGTUz0B0Yg1SoGjKefYJ5HstkX8g3ABHxDPqWa4RkRcdwcTSjlQPyd4QzynTVIYIN4BIBOqhun9bZL9dasWy7clzJ/ex7nSFGyDmo+65xxmk9Ewtk/qo5B+1fhPCDXCW1pf+/qjIsXileWRTsirZ1ULzboDWiykKKOtSDPeLqPrRH4jIj5UopJK/0xKhB5p3A7QcqNeL7P9YeVlkv+ynuE1E/i4if8yY99AC0He10rQboNWln94mS7BVtZ9bglPFklZseY2C3keOzdNqRvWq9h/LuEZT2lVNY0ol/6Ajepp1A7SYUWlDkU2topNcmwjt6tNK4NHs/03i36YMs7C0xaqgxUBF0cRYHis3Ks+W7GYR+J6J097xQJaNhipobemnGvcEaa4A+sWIidN0F1LkCrMczbkBWsqoZD5EJyVHRVq0q5rGdC4xTFW0lFG9oyJ/mZlnSgE19llXMwpSyXtEK025AVrJqPQgUe1bee8gOkmNM6dnytlSFh7OWFQsY9aPacIN0EKgkvEIApZpK98XkRcSL/Iu1wQ8aiu+AH0uF5HXDRm6owk3QAtLPweSeYKUQbupIAWvdjWnMX0r3AA6tWdUnKTMjbIKorE7M2j3o8RH59WuHqNpTIdaXRrVuwFqz6jezMeuUSpIeYywPpem0N4XXxBPYVW9G6DmQGXKCTtGVt7ILMFe7WofMj391xS5R44cjMb0/LyboNalf4ruUzu63Ktd1UDgwlYoX4w+3uFs1boBas2oZD6rOBlyqv3SA9N4jNCO8qErkNIHDFHt2QA1ZlSvN4nG+6WHuVF90K3+bShKnNwuIn9IvNY7QLhKN0CNGdWb+e5WgpQdoDkPMdN2zKjkCWIrVboBagtU5uxTVFhBHPIn5UVDopOp0JLSjklHDPOM4wbVuQFqWvq9E0lYKjmfNLVb5Jkd5R07SRHHF6ZPuAEqs0t7Mx9FSypIgZ7pWNEJ8KzpHTuZcwMgjLFSlRuglozqyXzQHxV5DAPTCJ6x9PfcPZMBcbf+KnHD5t0AtQSqV3n0Q+UZ0HPMeUrAYv0CMaeKxxC+QH2adgPUUEx5R0VSpGiFilW7qu0mWcdO8pydcwM8NTa9H1GFG2DrGdWT+YDWD6KTEpkrJ2ABT5F3nYg8mwhKr7xwaDTm6tl6RrVmvg5EJ6kg9YhOGDuZErB0eMZO5twAPMda2b4bYLfbbfXPlTsf7+52uwuUn/se4yVfz1yr/7k+Z7z2Q8p75L2/YrxWx5mt/r63uvRPqYJL9StzopIU1q3dXH/XYio8ZrNugK0u/XeJ7IsEK+w+pZrqwHLLEjkWeqYp5ZOGdexkTrTCfVP6gCE2ezbAFjOqd6eGogfRSeoUZybwMdxsLDyTUoxxTQse+eEtyvau99C2TboBtphRad9YMl+HNirSo47XBCxDeMZOogNIWWnacgNs7OGaYsADxYdWQD1ivODzBT6zp433fDxzT96Ph5sK/ByLxc+Wln7PsglDSnrLwLRSy6b18aXkz9CxKTfAlpZ+RkV6VPscSKYVPVbRCQIWiqKpECSWs1K7/m5KIIOgJqUPGGJTboCtZFSvhyhX9DAwjcnQYynd2vG02Jp1A2wlo5ZW7VOcaHvqGszeT4328cJy/lPji9mJS5167SnSYDNugC0EKhZgrM9WmHKCWCSFdeuV6yCILg3H/2jnAaTIuQHQBlTrBlj70j+lV6jNeLIOTKMNhPQud4zkFDzCmu+KyD8TN8XSTXFobd+t/myAtWdUVPuppW4ITbWf2+3RQMAyV5ACQWIVmmhFIEKbKt0Aa86oc+xns/VqeTalW8CQiDFnnU7FKv6ma8AYyz58GZc4MnNR1hqoHhtHhzYvlHYMv8CxA9MITm1qyhxY3QA5Ta13kNtqzwZY69LvVe1z0JhW9GhbkRrWs06nYnUD5LZ+eX7V7N85VusGWGNGnUPFjtefY8jH4hWdTMXjBtB8X96Rm6t0A6wxo04ZFZkqejyiE0Y/WpVRJfC4ATSRDl82a5EG63QDrEyYcJVHXbHb7d7OiE4eMF6zhOhk6udqdQMgrEndEyEOLgQPq3IDrGnpn1Ktaqp9q6o+N2N/Sazvu3o3wJqWfu+QXIoeTbVPv9FyzDlnnWpTU5YEXQHvZSy5rVBabJbdr45VuQHWklG9Q3JzOyq580k1vqw4AE4BReV/jDeu1g2wloxKQWDJfB2aat8jOmH5pJhZC7wX60ZDtWcDrCGjeofkIuhg1ygFaiuO7bHCETp/GfDpLwGtpR+J7M+esoLpT5ur+qLIfjPAinaKy2KcOlDnmKrs3XqtCe2Y9DmOgF+EUy/9iE54PrWCap+dnD6d6MQyKrJGtDNaN3s2wCkz6hzfbs/5pLWCUzbVOaChj+bBmiBOejbAKQP1JZH9KEUrN4rs9/T7eLcMayU3vG2OumBWTrX041fyBCmCk1SQglV0Uju5zgdOgNS0wCFOdjbAKTIqH+D7Ivs+oYWcVRmryvOWizWEdkL2HL3r2ThFRrX6lTpQrqesyhROFjF0a/DZpIrLTbkBls6oLB08m1qr8pxV2To3qkW0wcBT9BVaC2wWlsyoU1pHNLA1q/JYxX7LaJ8RlTw2cA/aKS6zsGRGtfqVOrAqszOiwReAff0rHO7L2mEb9rWDbTy3HcsgDgpcK1oLrDhLBaq3dTQ0Hz8og/f3s5gbYKml36vap4DKzccPysBnjC3cymJugCUyqrd1RFXK4F2rgijwwSMUbUPrjhVozt9izJ1RPX6lDkbyRJAuB5+1ZxMAvLPBRjN3oHpV+0AryzNmMvBBJvVIAGF2N8CcS7/V96OBin9NguYa4VnTulPYp9SQ4yRzBio+evz0QTugxeB5tThzLf03RJA2CYmJnnZx5sionmkfQT3McjbAHBkV1T4DyYI2meVsgNIZ1TqRLqiT4m6A0hl1UaFCsFqKnw1QMlC9oyKDOinqBii19Htn7Qd1U2x8Z6mMikTMM2s/qBtiwiMf/BylAjXEy4FGkdgotfQjPrlVRL7pnCEV1Adbqv8SkadKHCRXKlCDYFZKLf1BMCsRqMEmiEANNkEEarAJIlCDTfB/UO+Uus24nroAAAAASUVORK5CYII=)}
+.i-parkit{--m:url(data:image/png;base64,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)}
+.i-strobo{--m:url(data:image/png;base64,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)}
+.i-varoitus{--m:url(data:image/png;base64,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)}
+.i-tyovalo{--m:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAKoAAAB4CAYAAABigGmmAAAGF0lEQVR4Xu3dPYgdVRjG8SdiYWFhIIVFIBEtIqRQiGCRIpJCiwgRI1GIYCFEUUFBQVERUUhEwSIRC00VIYKIghbaWVgICloI2ogpBC0EA1pYCCvPZi7ZLPdjzsyZM+ed+//BsoEl956ZffZ8n7k7NjY2BNTumtoLCBhBRQgEFSEQVIRAUBECQUUIBBUhEFSEQFARAkFFCAQVIRBUhEBQkdMjkn6X5J1O/vpL0vM53mAHu6eQkUN647bX+0/STkn/9HkfalTktD2kdq2kXX3fxC8S2X5p82ufpD2Sdjd/0b4x827aMpckvSHpdOQbMlWRmn7/UR2UdLj5fkDS9Zl/MVmaqTW2aBf+TZIu9rkvtdeoLt8hScclHc3RhKwwa6Z69aeQX61BvUXSSUknOjThGMeyrpZ/1qtGrW0wdZukTyT9JOlZQhqGg3hqSWlfkbS3z9XUElRfxHlJ3zdNfK01/Tzb5w5nc4i1f+8yx7noWj0t5Z8tco+kX7fMrybPs449mLpO0otN7el/1yC14z9v7jCK1MHjENfaqgxj1lxHJJ3p2yRUIHUarCapg8chrrVVGcZo+j2l9K6kzyYQUhRSukb1aN6DJU/SIx4vitwwQLH9ukuVrFHdof52giH9ZtVNrtgfidNGXrlznzKns9LqoJYaTHkHzWvNum/tUgdTnrHwnO8Q/bchuRY7J+nHxDdx12372r2v3VNQrozm+U7Sc3P+KFyGlbWpDR1Udy3elvRk4s0YU2pQcZn/YD0FNc9dkr7qc6OG7KP6tS9IOtangAhj2cpTr1UpG7KP6pqUkCKLoYL6UrDmHpUbIqieyPfACcgmd1C9gdn9UqynRSP4ViP7ZXIG1dMWHw2wmRlxzJtnbTVPukrO6an3JD266g0DYHqqn63zrK3nSVfJNT3lfukUQor+fDoi+wmJHE3/bJMJMJgcQfV+Up/+BAbTN6jeDfX0YKUDGn2D6vnSWnbmY8L6BNUH8R6c8L1BRfoE1du6gCK6BtUrUH4gBFBE16A+UaR0QI/BlAdP9E2vWKdz/aPpsoTqJt8H9KYqdQl1iLPupbQ6U1+DLk3//TUUvCLRzkptleXZpSWkBtXNPoMoFJcaVD8CMvczSYGVUoN698pXXD/rdK5/NKnb/PzEZ1ztoeDn+kNIGfW7f/p3kIdI9JE66kcBKU2/nxeVWgMDWaQE9c4s7wh0kBLUmzu8PpBFSlDZxY/REFSEkBLUyEuFCI6gIoSUoHI2CqNJCSowGoKKEAgqQkgJ6r8hrgiTlBJUf9QLMAqCihBSgvpbiCvCJBFUhJAS1F9CXFF5nOsvIGWH/4Hms0ynLnWHP+f6C0ipUf2Zmbk/sHUKIm/WmeS5fs+j/jCFZCGelBrVvo53iZiC1KB+OYWLzoxz/QWknir1R1n7o1l4WsoVnOsvIGXUP3Ne0okCZRtL6qgfBaQ2/fZxgXIBV+kS1C8k/cl9REldguppqg9LFhLoElR7h1uHkroG9WdJn5YsKNZb16Daq+t961BSn6B6OZVaFUX0Caq9zEYVlNA3qN5R9X6JgmK99Q2qvSBxTAXDyhHUS5IeH7aYWHc5gmqf0wXAkHIF1Z6RNvusQHY5g+rtfw802wCBrHIG1bxi5f2ZQFa5gzrrr3p+FchmiKDa65LOZitl3TjXX0CXHf5t+ZjLBUnH2v6HSqTu8OdcfwFD1ajmZwC4vzr1mpVz/QUMGdRZWJ9qVq94eAU6GzqoM6cl3SttrmIByUoF1XzW6o4JLgpwrr+AIQdTi/iZAG9KeqzA9XWROpjaK+mkFK6v6tbtXJSKY4ygzhyRdEba/EXXJDWoKKBk07+dN7Lc2sy58kEWWGrMoJoD6lUsB/YDfldYZOygzlyU9LCk25tzWExl4Sq1BHXGBwbva2rYtyQ+MgiXjTmYasPLsIckHZd0VNKuNv+pJwZTFao9qFs5tAclHW6++zMFhnj85U4WJuoTKajz7Jc2v/ZJ2iNpdzOf6Zq3yxq89yV4yReViR7UNtrO03oCnCXeSq1DUDEBtY36gbkIKkIgqAiBoCIEgooQCCpCIKgIgaAiBIKKEAgqQvgfDgK8TNjpjdcAAAAASUVORK5CYII=)}
+</style>
+
+<script>
+{
+const PALVELU = '6e0a1000-5a1e-4c0e-9b7a-56a10a0f0c11';
+const TILA    = '6e0a1001-5a1e-4c0e-9b7a-56a10a0f0c11';
+const KASKY   = '6e0a1002-5a1e-4c0e-9b7a-56a10a0f0c11';
+const VERSIO  = 5;
+// Sama numerointi kuin protokolla.h
+const K = { MOODI: 0, NAPPI: 1, TULO: 5, STROBO_AUTO: 9, STROBO_KASI: 10, PITKAT_AUTO: 11 };
+
+const TULOT = [
+  { nimi: 'AJOVALOT', ik: 'ajovalot', v: '--vihrea' },
+  { nimi: 'PITKÄT',   ik: 'pitkat',   v: '--sininen' },
+  { nimi: 'HÄTÄ',     ik: 'hata',     v: '--punainen' },
+  { nimi: 'PERUUTUS', ik: 'peruutus', v: '--valk' },
+];
+const KASI = [
+  { nimi: 'PARKIT',   ik: 'parkit',   v: '--vihrea' },
+  { nimi: 'STROBO',   ik: 'strobo',   v: '--oranssi' },
+  { nimi: 'VAROITUS', ik: 'varoitus', v: '--oranssi', kerta: true },
+  { nimi: 'TYÖVALO',  ik: 'tyovalo',  v: '--valk' },
+];
+const MODET = ['MODE 1', 'MODE 2', 'MODE 3'];
+const ASETUKSET = [
+  { nimi: 'STROBO AUTOMATIC', kohde: K.STROBO_AUTO, arvot: MODET },
+  { nimi: 'STROBO KÄSIAJO',   kohde: K.STROBO_KASI, arvot: MODET },
+  { nimi: 'PITKÄT AUTOMATIC', kohde: K.PITKAT_AUTO, arvot: ['OUT3', 'OUT6', 'OUT3 + OUT6'] },
+];
+
+const $ = id => document.getElementById(id);
+const laatta = (d, id) => `<button class="laatta i-${d.ik}" id="${id}" style="--v:var(${d.v})"><span class="ik"></span><span class="nimi">${d.nimi}</span><span class="arvo">–</span></button>`;
+$('tulot').innerHTML = TULOT.map((d, i) => laatta(d, 't' + i)).join('');
+$('kasi').innerHTML = KASI.map((d, i) => laatta(d, 'k' + i)).join('');
+$('lahdot').innerHTML = [1, 2, 3, 4, 5, 6].map(n => `<div class="lahto" id="o${n}">OUT${n}</div>`).join('');
+$('asetukset').innerHTML = ASETUKSET.map((a, i) => `<div class="asetus"><div class="otsikko">${a.nimi}</div><div class="seg">${
+  a.arvot.map((t, j) => `<button id="a${i}_${j}">${t}</button>`).join('')}</div></div>`).join('');
+
+// ---------------- Tila ----------------
+let tila = null;            // slaven ilmoittama tila
+let yhteys = 'pois';        // pois | yhdistaa | ok
+let laite = null, kaskyChar = null, kayttajaKatkaisi = false, demo = false;
+const odottaa = {};         // kohde -> { arvo, aika }
+
+const arvoOf = (t, k) => {
+  if (k === K.MOODI) return t.moodi;
+  if (k >= K.NAPPI && k < K.NAPPI + 4) return (t.napit >> (k - K.NAPPI)) & 1;
+  if (k >= K.TULO && k < K.TULO + 4) return (t.tulot >> (k - K.TULO)) & 1;
+  if (k === K.STROBO_AUTO) return t.stroboAuto;
+  if (k === K.STROBO_KASI) return t.stroboKasi;
+  if (k === K.PITKAT_AUTO) return t.pitkatAuto;
+};
+
+function piirra() {
+  const ok = yhteys === 'ok' && tila;
+  $('piste').className = 'piste' + (yhteys === 'ok' ? ' ok' : yhteys === 'yhdistaa' ? ' odota' : '');
+  $('tilateksti').textContent = yhteys === 'ok' ? (demo ? 'Demo' : 'Yhdistetty') : yhteys === 'yhdistaa' ? 'Yhdistetään…' : 'Ei yhteyttä';
+  const yb = $('yhdista');
+  yb.textContent = yhteys === 'pois' ? 'Yhdistä laitteeseen' : 'Katkaise yhteys';
+  yb.classList.toggle('pois', yhteys !== 'pois');
+
+  const auto = ok && tila.moodi === 0;
+  const aEl = $('automatic');
+  aEl.disabled = !ok;
+  aEl.classList.toggle('on', auto);
+  aEl.classList.toggle('odottaa', K.MOODI in odottaa);
+  aEl.querySelector('.arvo').textContent = !ok ? '–' : auto ? 'ON' : 'OFF';
+
+  const asetaLaatta = (el, kohde, lukittu) => {
+    const on = ok && arvoOf(tila, kohde) === 1;
+    el.disabled = !ok || lukittu;
+    el.classList.toggle('on', on);
+    el.classList.toggle('odottaa', kohde in odottaa);
+    el.querySelector('.arvo').textContent = !ok ? '–' : lukittu ? 'LUKITTU' : on ? 'ON' : 'OFF';
+  };
+  TULOT.forEach((d, i) => asetaLaatta($('t' + i), K.TULO + i, false));
+  KASI.forEach((d, i) => asetaLaatta($('k' + i), K.NAPPI + i, auto));
+  $('kasiohje').textContent = !ok ? '' : auto ? 'lukittu, kun Automatic on ON' : 'käytössä';
+
+  for (let n = 1; n <= 6; n++) $('o' + n).classList.toggle('on', !!ok && !!(tila.lahdot >> (n - 1) & 1));
+  ASETUKSET.forEach((a, i) => a.arvot.forEach((t, j) => {
+    const b = $(`a${i}_${j}`);
+    b.disabled = !ok;
+    b.classList.toggle('valittu', !!ok && arvoOf(tila, a.kohde) === j + 1);
+    b.classList.toggle('odottaa', odottaa[a.kohde]?.arvo === j + 1);
+  }));
+}
+
+function uusiTila(t) {
+  tila = t;
+  for (const k in odottaa) if (arvoOf(t, +k) === odottaa[k].arvo || Date.now() - odottaa[k].aika > 1500) delete odottaa[k];
+  piirra();
+}
+
+function ilmoita(teksti, nappi) {
+  const el = $('ilmoitus');
+  el.hidden = !teksti;
+  el.textContent = teksti || '';
+  if (nappi) { el.append(' '); const b = document.createElement('button'); b.textContent = nappi[0]; b.onclick = nappi[1]; el.append(b); }
+}
+
+// ---------------- Käskyt ----------------
+let jono = Promise.resolve();           // GATT ei salli päällekkäisiä kirjoituksia
+function laheta(kohde, arvo) {
+  if (yhteys !== 'ok') return;
+  odottaa[kohde] = { arvo, aika: Date.now() };
+  piirra();
+  if (demo) { setTimeout(() => demoAseta(kohde, arvo), 120); return; }
+  jono = jono.then(() => kaskyChar.writeValueWithResponse(new Uint8Array([kohde, arvo])))
+    .catch(e => { delete odottaa[kohde]; piirra(); console.warn('kirjoitus', e); });
+  setTimeout(() => { if (odottaa[kohde]) { delete odottaa[kohde]; piirra(); } }, 2000);
+}
+
+$('automatic').onclick = () => tila && laheta(K.MOODI, tila.moodi === 0 ? 1 : 0);
+TULOT.forEach((d, i) => $('t' + i).onclick = () => tila && laheta(K.TULO + i, arvoOf(tila, K.TULO + i) ? 0 : 1));
+KASI.forEach((d, i) => $('k' + i).onclick = () => tila && laheta(K.NAPPI + i, d.kerta ? 1 : arvoOf(tila, K.NAPPI + i) ? 0 : 1));
+ASETUKSET.forEach((a, i) => a.arvot.forEach((t, j) => $(`a${i}_${j}`).onclick = () => laheta(a.kohde, j + 1)));
+
+// ---------------- Bluetooth ----------------
+function lueTila(dv) {
+  if (dv.byteLength < 8 || dv.getUint8(0) !== VERSIO) {
+    ilmoita('Slaven ohjelmaversio ei vastaa sivua. Päivitä Slave_BLE.ino.');
+    return;
+  }
+  const b = i => dv.getUint8(i + 1);
+  uusiTila({ moodi: b(0), napit: b(1), tulot: b(2), lahdot: b(3), stroboAuto: b(4), stroboKasi: b(5), pitkatAuto: b(6) });
+}
+
+let kysely = null;
+async function avaaYhteys() {
+  yhteys = 'yhdistaa'; piirra();
+  const gatt = await laite.gatt.connect();
+  const pal = await gatt.getPrimaryService(PALVELU);
+  const tc = await pal.getCharacteristic(TILA);
+  kaskyChar = await pal.getCharacteristic(KASKY);
+  lueTila(await tc.readValue());              // tässä kohtaa puhelin pyytää PIN:n ensimmäisellä kerralla
+  clearInterval(kysely);
+  try {
+    tc.addEventListener('characteristicvaluechanged', e => lueTila(e.target.value));
+    await tc.startNotifications();
+  } catch (e) {                               // varalla: kysytään tila itse
+    kysely = setInterval(() => jono = jono.then(() => tc.readValue().then(lueTila)).catch(() => {}), 800);
+  }
+  yhteys = 'ok'; ilmoita(''); piirra();
+}
+
+async function yhdistaUudelleen() {
+  for (let viive = 1000; !kayttajaKatkaisi && laite && yhteys !== 'ok'; viive = Math.min(viive * 1.5, 8000)) {
+    try { await avaaYhteys(); return; }
+    catch (e) { yhteys = 'yhdistaa'; piirra(); await new Promise(r => setTimeout(r, viive)); }
+  }
+}
+
+$('yhdista').onclick = async () => {
+  if (yhteys !== 'pois') {
+    kayttajaKatkaisi = true; clearInterval(kysely);
+    if (demo) { demo = false; yhteys = 'pois'; tila = null; piirra(); return; }
+    laite?.gatt.connected && laite.gatt.disconnect();
+    yhteys = 'pois'; piirra(); return;
+  }
+  if (!navigator.bluetooth) {
+    ilmoita(/iPhone|iPad/.test(navigator.userAgent)
+      ? 'Safari ei tue Bluetoothia. Avaa tämä sivu Bluefy-selaimella (App Store).'
+      : 'Tämä selain ei tue Bluetoothia. Avaa sivu Chromella (https-osoitteesta).');
+    return;
+  }
+  try {
+    kayttajaKatkaisi = false;
+    laite = await navigator.bluetooth.requestDevice({ filters: [{ services: [PALVELU] }] });
+    laite.addEventListener('gattserverdisconnected', () => {
+      clearInterval(kysely);
+      if (kayttajaKatkaisi) return;
+      yhteys = 'yhdistaa';
+      ilmoita('Yhteys katkesi. Valot pysyvät ennallaan, yhdistetään uudelleen…');
+      piirra();
+      yhdistaUudelleen();
+    });
+    await yhdistaUudelleen();
+  } catch (e) {
+    if (e.name !== 'NotFoundError') ilmoita('Yhdistäminen epäonnistui: ' + e.message);
+    yhteys = 'pois'; piirra();
+  }
+};
+
+// ---------------- Demo ilman laitetta (sama logiikka kuin valologiikka.h) ----------------
+const OUT = n => 1 << (n - 1), PARKKI = OUT(1) | OUT(2) | OUT(4);
+function demoLahdot(t) {
+  let m = 0;
+  const auto = t.moodi === 0, tu = i => t.tulot >> i & 1, na = i => t.napit >> i & 1;
+  if (tu(0)) m |= auto ? OUT(5) | PARKKI : OUT(5);
+  if (tu(1)) m |= auto ? (t.pitkatAuto & 1 ? OUT(3) : 0) | (t.pitkatAuto & 2 ? OUT(6) : 0) : OUT(6);
+  if (tu(2)) m |= auto ? PARKKI : OUT(1) | OUT(2);
+  if (!auto) {
+    if (na(0) || na(1)) m |= PARKKI;
+    if (na(3)) m |= OUT(3);
+    if (na(2)) m |= OUT(3) | OUT(5) | OUT(6);
+  }
+  return m;
+}
+function demoAseta(k, a) {
+  const t = { ...tila };
+  if (k === K.MOODI) { if (a !== t.moodi) { t.moodi = a; t.napit = 0; } }
+  else if (k >= K.NAPPI && k < K.NAPPI + 4) { if (t.moodi === 1) t.napit = a ? t.napit | 1 << (k - 1) : t.napit & ~(1 << (k - 1)); }
+  else if (k >= K.TULO && k < K.TULO + 4) t.tulot = a ? t.tulot | 1 << (k - 5) : t.tulot & ~(1 << (k - 5));
+  else if (k === K.STROBO_AUTO) t.stroboAuto = a;
+  else if (k === K.STROBO_KASI) t.stroboKasi = a;
+  else if (k === K.PITKAT_AUTO) t.pitkatAuto = a;
+  t.lahdot = demoLahdot(t);
+  uusiTila(t);
+  if (k === K.NAPPI + 2 && a) setTimeout(() => demoAseta(k, 0), 1200);   // varoitus loppuu itse
+}
+$('demo').onclick = () => {
+  if (yhteys !== 'pois') return;
+  demo = true; yhteys = 'ok';
+  ilmoita('Demo: valot eivät ohjaudu. Katkaise yhteys lopettaaksesi.');
+  uusiTila({ moodi: 0, napit: 0, tulot: 0, lahdot: 0, stroboAuto: 2, stroboKasi: 3, pitkatAuto: 3 });
+};
+
+piirra();
+}
+</script>
+</body>
+</html>
